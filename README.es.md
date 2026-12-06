@@ -1,5 +1,7 @@
 # POS Empresarial
 
+[English](README.md) · **Español**
+
 **Punto de venta local-first para comercios venezolanos.** Cada caja vende sin red y
 sincroniza cuando vuelve la conexión; el servidor central consolida, concilia y audita.
 
@@ -308,7 +310,6 @@ no haya diferencias de centavos entre la suma de líneas y el total.
 
 El **ticket no depende de esos ajustes**: siempre lleva el total en bolívares, que es lo que se
 cobra, y su referencia en dólares debajo (si hay tasa).
-
 
 
 ### Ventas en espera
@@ -738,7 +739,6 @@ Cursor demasiado antiguo → **410**, la terminal debe pedir una instantánea co
 
 ---
 
-[English](README.md) | **Español**
 
 ## Licencia
 

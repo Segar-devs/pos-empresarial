@@ -1,5 +1,7 @@
 # POS Empresarial
 
+**[English](README.md)** · [Español](README.es.md)
+
 **Local-first point of sale for retail stores.** Every till sells without a network and
 syncs when the connection returns; the central server consolidates, reconciles and audits.
 
@@ -135,8 +137,6 @@ cd apps/pos-client && npm install && npm start
 ```
 
 ---
-
-[English](README.md) | [Español](README.es.md)
 
 ## License
 

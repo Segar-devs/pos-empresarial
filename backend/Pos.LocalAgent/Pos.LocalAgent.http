@@ -1,0 +1,6 @@
+@Pos.LocalAgent_HostAddress = http://localhost:5145
+
+GET {{Pos.LocalAgent_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

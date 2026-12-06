@@ -1,0 +1,202 @@
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Turno de caja">
+  <div class="sheet__box">
+    <header class="sheet__head">
+      <div>
+        <span class="label">Turno de caja</span>
+        <strong class="title">
+          @if (mode() === 'open') {
+            Nuevo turno
+          } @else {
+            {{ statusLabel(store.session()?.status ?? 'Closed') }}
+          }
+        </strong>
+      </div>
+      <button class="x" type="button" (click)="dismissed.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    @if (mode() === 'status') {
+      @if (store.session(); as session) {
+        <dl class="rows">
+          <div>
+            <dt>Fondo inicial</dt>
+            <dd>{{ fmt(session.openingFloatMinor, session.currency) }}</dd>
+          </div>
+          <div>
+            <dt>Ventas en efectivo</dt>
+            <dd>{{ fmt(session.cashSalesMinor, session.currency) }}</dd>
+          </div>
+          <div>
+            <dt>Retiros</dt>
+            <dd>{{ fmt(session.withdrawalsMinor, session.currency) }}</dd>
+          </div>
+          <div>
+            <dt>Entradas</dt>
+            <dd>{{ fmt(session.depositsMinor, session.currency) }}</dd>
+          </div>
+          @if (session.cashReturnsMinor > 0) {
+            <div>
+              <dt>Devoluciones en efectivo</dt>
+              <dd>−{{ fmt(session.cashReturnsMinor, session.currency) }}</dd>
+            </div>
+          }
+          <div class="rows__total">
+            <dt>Esperado en gaveta</dt>
+            <dd>{{ fmt(session.expectedCashMinor, session.currency) }}</dd>
+          </div>
+          @if (session.status === 'Closed') {
+            <div>
+              <dt>Contado</dt>
+              <dd>{{ fmt(session.countedMinor ?? 0, session.currency) }}</dd>
+            </div>
+            <div
+              class="rows__diff"
+              [class.rows__diff--bad]="(session.differenceMinor ?? 0) < 0"
+            >
+              <dt>Diferencia</dt>
+              <dd>{{ fmt(session.differenceMinor ?? 0, session.currency) }}</dd>
+            </div>
+          }
+        </dl>
+
+        <p class="opened">Abierto por {{ session.openedByName }}</p>
+      }
+
+      @if (store.isOpen()) {
+        <div class="actions">
+          <button type="button" class="ghost" (click)="start('withdraw')">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M12 5v14M5 12l7 7 7-7" />
+            </svg>
+            Retiro
+          </button>
+          <button type="button" class="ghost" (click)="start('deposit')">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+            Entrada
+          </button>
+          @if (status.printerEnabled()) {
+            <button type="button" class="ghost" (click)="openDrawer()" [disabled]="busy()">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M3 11l2-6h14l2 6" />
+                <rect x="3" y="11" width="18" height="8" rx="2" />
+                <path d="M10 15h4" />
+              </svg>
+              Cajón
+            </button>
+          }
+        </div>
+
+        <button type="button" class="primary" (click)="start('close')">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="9" rx="2" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          </svg>
+          Cerrar turno
+        </button>
+      } @else {
+        @if (store.session()?.closedAt) {
+          <button
+            type="button"
+            class="primary"
+            (click)="printClose()"
+            [disabled]="busy() || !status.printerEnabled()"
+          >
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M7 9V4h10v5" />
+              <rect x="4" y="9" width="16" height="8" rx="2" />
+              <path d="M7 15h10v5H7z" />
+            </svg>
+            {{ busy() ? 'Enviando…' : 'Imprimir cierre' }}
+          </button>
+        }
+
+        <button type="button" class="primary" (click)="start('open')">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="9" rx="2" />
+            <path d="M8 11V8a4 4 0 0 1 7-2.7" />
+          </svg>
+          Abrir turno
+        </button>
+      }
+
+      @if (printed(); as notice) {
+        <p class="ok">{{ notice }}</p>
+      }
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+    } @else {
+      <div class="entry">
+        <span class="label">
+          @switch (mode()) {
+            @case ('open') {
+              Fondo inicial
+            }
+            @case ('withdraw') {
+              Importe del retiro
+            }
+            @case ('deposit') {
+              Importe de la entrada
+            }
+            @case ('close') {
+              Efectivo contado
+            }
+          }
+        </span>
+        <output class="entry__value">
+          {{ fmt(amountMinor(), store.session()?.currency ?? 'VES') }}
+        </output>
+      </div>
+
+      @if (mode() === 'close' && differencePreview() !== null) {
+        <p class="preview" [class.preview--bad]="(differencePreview() ?? 0) < 0">
+          Esperado {{ fmt(store.session()?.expectedCashMinor ?? 0, 'VES') }} ·
+          @if ((differencePreview() ?? 0) === 0) {
+            cuadrado
+          } @else if ((differencePreview() ?? 0) < 0) {
+            faltan {{ fmt((differencePreview() ?? 0) * -1, 'VES') }}
+          } @else {
+            sobran {{ fmt(differencePreview() ?? 0, 'VES') }}
+          }
+        </p>
+      }
+
+      <div class="pad">
+        @for (key of keys; track key) {
+          <button type="button" class="key" (click)="press(key)">{{ key }}</button>
+        }
+        <button type="button" class="key key--action" (click)="backspace()" aria-label="Borrar">
+          ⌫
+        </button>
+      </div>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <button type="button" class="primary" (click)="confirm()" [disabled]="!canConfirm()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+        @switch (mode()) {
+          @case ('open') {
+            Abrir turno
+          }
+          @case ('withdraw') {
+            Registrar retiro
+          }
+          @case ('deposit') {
+            Registrar entrada
+          }
+          @case ('close') {
+            Confirmar cierre
+          }
+        }
+      </button>
+
+      <button type="button" class="link" (click)="mode.set('status')">Volver</button>
+    }
+  </div>
+</div>

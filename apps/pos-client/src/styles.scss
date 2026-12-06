@@ -1,0 +1,226 @@
+/* ==========================================================================
+   Tokens de diseño
+   ========================================================================== */
+
+:root {
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --surface-2: #f6f8fb;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #64748b;
+  --line: #e2e8f0;
+
+  /* Una sola tipografía para toda la app. Inter va empaquetada: funciona sin internet. */
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  --accent: #2563eb;
+  --accent-2: #0ea5a4;
+  --grad-accent: linear-gradient(135deg, #2563eb 0%, #0ea5a4 100%);
+  --grad-warm: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+
+  --ok: #0f9d6b;
+  --ok-bg: #e8f7f1;
+  --warn-bg: #fff8e8;
+  --warn-ink: #92400e;
+  --warn-line: #f59e0b;
+  --danger-bg: #fef3f2;
+  --danger-ink: #b42318;
+  --danger-line: #f04438;
+
+  --radius: 12px;
+  --radius-lg: 16px;
+
+  /* Botones: un solo sistema para toda la app. */
+  --btn-radius: 12px;
+  --btn-radius-sm: 10px;
+  --btn-radius-xs: 9px;
+  --btn-radius-pill: 999px;
+  --btn-soft: #eef2ff;
+  --btn-soft-strong: #e0e7ff;
+  --btn-glow: rgba(37, 99, 235, 0.22);
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --shadow-accent: 0 10px 24px rgba(37, 99, 235, 0.26);
+  --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 16px var(--btn-glow);
+  --shadow-btn-hover: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 22px var(--btn-glow);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.06), transparent 42%),
+    radial-gradient(circle at 88% 100%, rgba(14, 165, 164, 0.07), transparent 45%),
+    var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    transform 110ms ease,
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    filter 150ms ease;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Iconos dentro de botones: mismo tamaño y sin robar clics. */
+.btn-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  pointer-events: none;
+  stroke-width: 1.8;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Movimiento
+   Las animaciones de la venta son cortas a propósito: el cajero no espera.
+   ========================================================================== */
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes total-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) scale(1.05);
+  }
+}
+
+/* Impresión: solo el bloque del ticket, a 80 mm. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #ticket-print,
+  #ticket-print * {
+    visibility: visible;
+  }
+
+  #ticket-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    padding: 0;
+    font-size: 11px;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Accesibilidad: si el sistema pide menos movimiento, se apaga. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

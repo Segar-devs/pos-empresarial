@@ -1,0 +1,158 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Usuarios</h1>
+      <p>Quién puede entrar a esta caja y qué puede hacer.</p>
+    </div>
+
+    <button type="button" class="primary" (click)="openNew()">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      Nuevo usuario
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  @if (loading() && rows().length === 0) {
+    <p class="muted">Cargando…</p>
+  } @else if (rows().length === 0) {
+    <p class="muted">Todavía no hay usuarios.</p>
+  } @else {
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr [class.off]="!row.isActive">
+            <td>
+              <span class="who">
+                <span class="avatar" aria-hidden="true">{{ row.name.charAt(0) }}</span>
+                <span>
+                  <span class="name">{{ row.name }}</span>
+                  @if (isMe(row)) {
+                    <span class="tag">tú</span>
+                  }
+                </span>
+              </span>
+            </td>
+            <td>{{ roleLabel(row.role) }}</td>
+            <td>
+              <span class="badge" [class.badge--off]="!row.isActive">
+                {{ row.isActive ? 'Activo' : 'Desactivado' }}
+              </span>
+            </td>
+            <td class="actions">
+              <div class="actions__row">
+                @if (row.isActive) {
+                  <button type="button" class="link" (click)="openEdit(row)">Editar</button>
+
+                  @if (isMe(row)) {
+                    <span class="muted small">Tu sesión actual</span>
+                  } @else if (confirming() === row.id) {
+                    <button type="button" class="link link--danger" (click)="deactivate(row.id)">
+                      Confirmar
+                    </button>
+                    <button type="button" class="link" (click)="cancelDeactivate()">Cancelar</button>
+                  } @else {
+                    <button type="button" class="link link--danger" (click)="askDeactivate(row.id)">
+                      Desactivar
+                    </button>
+                  }
+                } @else {
+                  <button type="button" class="link" (click)="openEdit(row)">Editar</button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (formOpen()) {
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal__box">
+        <header class="modal__head">
+          <h2>{{ editingId() ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+          <button type="button" class="x" (click)="closeForm()" aria-label="Cerrar">×</button>
+        </header>
+
+        <div class="fields">
+          <label class="wide">
+            <span>Nombre</span>
+            <input type="text" placeholder="Luis Pérez" [value]="fName()" (input)="onName($event)" />
+          </label>
+
+          <label class="wide">
+            <span>Rol</span>
+            <select (change)="onRole($event)">
+              @for (role of roles; track role.value) {
+                <option [value]="role.value" [selected]="role.value === fRole()">{{ role.label }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            <span>{{ editingId() ? 'PIN nuevo (opcional)' : 'PIN' }}</span>
+            <input
+              type="password"
+              inputmode="numeric"
+              maxlength="8"
+              placeholder="4 a 8 dígitos"
+              [value]="fPin()"
+              (input)="onPin($event)"
+            />
+          </label>
+
+          <label>
+            <span>{{ editingId() ? 'Repite el PIN nuevo' : 'Repite el PIN' }}</span>
+            <input
+              type="password"
+              inputmode="numeric"
+              maxlength="8"
+              placeholder="4 a 8 dígitos"
+              [value]="fPin2()"
+              (input)="onPin2($event)"
+            />
+          </label>
+        </div>
+
+        <p class="hint">
+          @if (editingId()) {
+            Deja el PIN en blanco para conservar el actual. El nombre y el rol sí se guardan siempre.
+          } @else {
+            El PIN se guarda cifrado en este equipo. La persona que lo tenga puede cobrar sin conexión.
+          }
+        </p>
+
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+
+        <footer class="modal__foot">
+          <button type="button" class="ghost" (click)="closeForm()">Cancelar</button>
+          <button type="button" class="primary" (click)="save()" [disabled]="saving()">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            {{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Crear usuario' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

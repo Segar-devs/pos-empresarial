@@ -1,0 +1,38 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Base de datos local del agente
+*.db
+*.db-wal
+*.db-shm
+
+# Secretos y configuración local
+appsettings.Local.json
+*.env
+.env
+
+# Sistema
+Thumbs.db
+.DS_Store
+
+# Playwright / E2E
+test-results/
+playwright-report/
+apps/pos-client/e2e-agent.db*
+
+# Capturas de pantalla
+apps/pos-client/capturas/
+
+# Artefactos locales de ejecucion
+.local/
+

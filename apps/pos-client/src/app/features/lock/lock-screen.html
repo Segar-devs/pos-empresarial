@@ -1,0 +1,61 @@
+<div class="lock">
+  <div class="lock__clock">
+    <span class="time">{{ now() }}</span>
+    <span class="date">{{ today() }}</span>
+  </div>
+
+  <section class="card">
+    <header class="card__head">
+      <span class="terminal">{{ status.terminalName() }} · {{ status.terminalId() }}</span>
+      <h1>¿Quién está en la caja?</h1>
+    </header>
+
+    <div class="users" role="group" aria-label="Usuarios">
+      @for (user of users(); track user.id) {
+        <button
+          type="button"
+          class="user"
+          [class.on]="selectedId() === user.id"
+          (click)="select(user.id)"
+        >
+          <span class="user__initial">{{ user.name.charAt(0) }}</span>
+          <span class="user__name">{{ user.name }}</span>
+          <span class="user__role">{{ roleLabel(user.role) }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="pin" [class.pin--error]="error()">
+      @for (slot of [0, 1, 2, 3, 4, 5, 6, 7]; track slot) {
+        <span class="dot" [class.dot--on]="slot < pin().length"></span>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    } @else {
+      <p class="hint">Marca tu PIN y pulsa Entrar</p>
+    }
+
+    <div class="pad">
+      @for (key of keys; track key) {
+        <button type="button" class="key" (click)="press(key)">{{ key }}</button>
+      }
+
+      <button type="button" class="key key--action" (click)="backspace()" aria-label="Borrar">
+        ⌫
+      </button>
+      <button type="button" class="key" (click)="press('0')">0</button>
+      <button
+        type="button"
+        class="key key--enter"
+        (click)="submit()"
+        [disabled]="pin().length < 4 || busy()"
+      >
+        Entrar
+      </button>
+    </div>
+  </section>
+
+  <p class="footer">POS Empresarial · esta caja guarda sus ventas aunque no haya conexión</p>
+</div>

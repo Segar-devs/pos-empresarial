@@ -1,0 +1,36 @@
+<div class="admin">
+  <header class="bar">
+    <div class="brand">
+      <a class="back" routerLink="/">← Venta</a>
+      <strong>Administración</strong>
+      <span class="id">{{ status.terminalId() }}</span>
+    </div>
+
+    <div class="user">
+      <span class="conn" [class.conn--off]="!status.online()">
+        {{ status.online() ? 'EN LÍNEA' : 'SIN CONEXIÓN' }}
+      </span>
+      <span class="who">{{ auth.user()?.name }} · {{ roleLabel() }}</span>
+      <button type="button" class="exit" (click)="lock()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+          <path d="M10 8l-4 4 4 4" />
+          <path d="M6 12h9" />
+        </svg>
+        Salir
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <a routerLink="productos" routerLinkActive="on">Productos</a>
+    <a routerLink="ventas" routerLinkActive="on">Ventas</a>
+    <a routerLink="reportes" routerLinkActive="on">Reportes</a>
+    <a routerLink="ajustes" routerLinkActive="on">Ajustes</a>
+    <a routerLink="usuarios" routerLinkActive="on">Usuarios</a>
+  </nav>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

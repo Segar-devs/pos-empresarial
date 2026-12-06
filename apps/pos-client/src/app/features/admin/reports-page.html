@@ -1,0 +1,108 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Reportes</h1>
+      <p>Ventas del día en esta caja</p>
+    </div>
+
+    <input class="date" type="date" [value]="date()" (change)="onDate($event)" />
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (report(); as data) {
+    <div class="kpis">
+      <article>
+        <span class="kpi__label">Ventas</span>
+        <strong>{{ data.salesCount }}</strong>
+      </article>
+      <article>
+        <span class="kpi__label">Total vendido</span>
+        <strong>{{ fmt(data.totalMinor, currency()) }}</strong>
+      </article>
+      <article>
+        <span class="kpi__label">Ticket promedio</span>
+        <strong>{{ fmt(data.averageTicketMinor, currency()) }}</strong>
+      </article>
+      @if (data.returnsCount > 0) {
+        <article class="kpi--warn">
+          <span class="kpi__label">Devoluciones ({{ data.returnsCount }})</span>
+          <strong>−{{ fmt(data.returnsTotalMinor, currency()) }}</strong>
+        </article>
+      }
+    </div>
+
+    <div class="columns">
+      <section class="card">
+        <h2>Por medio de pago</h2>
+
+        @if (data.byMethod.length === 0) {
+          <p class="muted">Sin cobros.</p>
+        } @else {
+          <table>
+            <tbody>
+              @for (row of data.byMethod; track row.methodName) {
+                <tr>
+                  <td>{{ row.methodName }}</td>
+                  <td class="num">{{ row.count }}</td>
+                  <td class="num strong">{{ fmt(row.totalMinor, currency()) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+
+      <section class="card">
+        <h2>Por cajero</h2>
+
+        @if (data.byCashier.length === 0) {
+          <p class="muted">Sin ventas.</p>
+        } @else {
+          <table>
+            <tbody>
+              @for (row of data.byCashier; track row.cashierName) {
+                <tr>
+                  <td>{{ row.cashierName ?? 'Sin cajero' }}</td>
+                  <td class="num">{{ row.count }}</td>
+                  <td class="num strong">{{ fmt(row.totalMinor, currency()) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Productos más vendidos</h2>
+
+      @if (data.topProducts.length === 0) {
+        <p class="muted">Sin productos vendidos.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th class="num">Cantidad</th>
+              <th class="num">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.topProducts; track row.description) {
+              <tr>
+                <td>{{ row.description }}</td>
+                <td class="num">{{ qty(row.quantityMilli) }}</td>
+                <td class="num strong">{{ fmt(row.totalMinor, currency()) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  } @else if (!loading()) {
+    <p class="muted">Sin datos para esa fecha.</p>
+  }
+</div>

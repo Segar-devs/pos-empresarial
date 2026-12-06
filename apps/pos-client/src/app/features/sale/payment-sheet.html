@@ -1,0 +1,101 @@
+<div class="sheet" role="dialog" aria-modal="true" aria-label="Cobrar">
+  <div class="sheet__box">
+    <header class="sheet__head">
+      <div>
+        <span class="label">Total a cobrar</span>
+        <strong class="amount">{{ fmt(totalMinor(), currency()) }}</strong>
+        @if (usdTotalMinor(); as usd) {
+          <span class="amount-usd">≈ {{ fmt(usd, 'USD') }}</span>
+        }
+      </div>
+      <button class="x" type="button" (click)="cancelled.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    <div class="methods" role="group" aria-label="Medio de pago">
+      @for (method of methods(); track method.id) {
+        <button
+          type="button"
+          class="method"
+          [class.on]="selectedId() === method.id"
+          [class.off]="method.unavailableOffline"
+          [disabled]="method.unavailableOffline"
+          [attr.title]="method.unavailableOffline ? 'Necesita conexión' : method.name"
+          (click)="select(method)"
+        >
+          <span class="method__name">{{ method.name }}</span>
+          @if (method.unavailableOffline) {
+            <span class="method__tag">sin conexión</span>
+          }
+          <span class="method__check" aria-hidden="true">✓</span>
+        </button>
+      }
+    </div>
+
+    @if (applied().length > 0) {
+      <ul class="applied">
+        @for (payment of applied(); track $index) {
+          <li>
+            <span class="applied__name">{{ payment.methodName }}</span>
+            <span class="applied__amount">{{ fmt(payment.amountMinor, currency()) }}</span>
+            <button type="button" class="x x--sm" (click)="remove($index)" aria-label="Quitar pago">
+              ×
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="received">
+      <div class="received__row">
+        <span class="label">{{ applied().length > 0 ? 'Falta' : 'Recibido' }}</span>
+        <output class="received__value">
+          {{ applied().length > 0 ? fmt(remainingMinor(), currency()) : fmt(currentMinor(), currency()) }}
+        </output>
+      </div>
+
+      @if (changeMinor() > 0) {
+        <div class="received__row received__row--change">
+          <span>Vuelto</span>
+          <span>{{ fmt(changeMinor(), currency()) }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="pad">
+      @for (key of keys; track key) {
+        <button type="button" class="key" (click)="press(key)">{{ key }}</button>
+      }
+      <button type="button" class="key key--action" (click)="backspace()" aria-label="Borrar">
+        ⌫
+      </button>
+    </div>
+
+    <div class="inline">
+      <button type="button" class="exact" (click)="exact()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+        Importe exacto
+      </button>
+      <button type="button" class="add" (click)="add()" [disabled]="!canAdd()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Agregar pago
+      </button>
+    </div>
+
+    @if (blocker(); as message) {
+      <p class="blocker">{{ message }}</p>
+    }
+
+    <button type="button" class="confirm" (click)="confirm()" [disabled]="!canConfirm()">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+      Confirmar cobro
+    </button>
+
+    <p class="hints">Enter confirma · Esc cancela</p>
+  </div>
+</div>

@@ -1,0 +1,101 @@
+@if (view(); as v) {
+  <div class="screen" [class.screen--paid]="v.state === 'paid'" [class.screen--idle]="v.state === 'idle'">
+    <header class="screen__head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand__text">
+          <strong>{{ v.businessName }}</strong>
+          <span>{{ v.terminalName }}</span>
+        </div>
+      </div>
+
+      <div class="screen__meta">
+        @if (!online()) {
+          <span class="offline">Sin conexión con la caja</span>
+        }
+        <span class="clock">{{ clock() }}</span>
+      </div>
+    </header>
+
+    @if (v.state === 'idle') {
+      <main class="welcome">
+        <span class="welcome__mark" aria-hidden="true">✓</span>
+        <h1>Bienvenido</h1>
+        <p>{{ v.businessName }}</p>
+        <span class="welcome__hint">Estamos listos para atenderle</span>
+      </main>
+    } @else {
+      <main class="body">
+        <div class="body__head">
+          <span>Su compra</span>
+          @if (v.customerName) {
+            <span class="body__customer">Cliente: {{ v.customerName }}</span>
+          }
+        </div>
+
+        @if (v.state === 'paid') {
+          <div class="paid">
+            <span class="paid__check" aria-hidden="true">✓</span>
+            <div>
+              <strong>PAGADO</strong>
+              <span>{{ ticketLabel() }}</span>
+            </div>
+          </div>
+        }
+
+        <ul class="lines">
+          @for (line of lines(); track $index) {
+            <li class="line">
+              <span class="line__qty">{{ quantity(line.quantityMilli) }}</span>
+              <span class="line__desc">{{ line.description }}</span>
+              <span class="line__amount">{{ money(line.totalMinor) }}</span>
+            </li>
+          }
+        </ul>
+      </main>
+
+      <footer class="totals">
+        <div class="row">
+          <span>Subtotal</span>
+          <span>{{ money(v.netMinor) }}</span>
+        </div>
+        <div class="row">
+          <span>IVA</span>
+          <span>{{ money(v.taxMinor) }}</span>
+        </div>
+
+        <div class="row row--total">
+          <span>TOTAL</span>
+          <output class="total">{{ primaryTotal() }}</output>
+        </div>
+
+        @if (secondaryTotal(); as secondary) {
+          <div class="ref">{{ secondary }}</div>
+        }
+
+        @if (v.state === 'paid') {
+          <div class="payments">
+            @for (payment of payments(); track $index) {
+              <div class="row row--small">
+                <span>{{ payment.methodName }}</span>
+                <span>{{ money(payment.amountMinor) }}</span>
+              </div>
+            }
+
+            @if (change() > 0) {
+              <div class="row row--change">
+                <span>Su vuelto</span>
+                <span>{{ money(change()) }}</span>
+              </div>
+            }
+          </div>
+        }
+      </footer>
+    }
+  </div>
+} @else {
+  <div class="boot">
+    <span class="boot__mark" aria-hidden="true"></span>
+    <p>Conectando con la caja…</p>
+  </div>
+}

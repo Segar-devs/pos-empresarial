@@ -1,0 +1,384 @@
+:host {
+  display: block;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.screen {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(37, 99, 235, 0.06), transparent 40%),
+    radial-gradient(circle at 92% 100%, rgba(14, 165, 164, 0.07), transparent 42%),
+    #f7f9fc;
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- cabecera */
+
+.screen__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 36px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.brand-mark {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--grad-accent);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.26);
+  flex: none;
+  overflow: hidden;
+}
+
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  inset: 11px 9px;
+  background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 6px);
+  opacity: 0.92;
+}
+
+.brand__text {
+  display: grid;
+  min-width: 0;
+}
+
+.brand__text strong {
+  font-size: clamp(1.2rem, 2.2vw, 1.7rem);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand__text span {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.screen__meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+}
+
+.clock {
+  font-size: clamp(1.3rem, 2vw, 1.7rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.offline {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* -------------------------------------------------------------- bienvenida */
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  animation: pop 260ms ease-out;
+}
+
+.welcome__mark {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.welcome h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  letter-spacing: -0.02em;
+}
+
+.welcome p {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+  color: var(--ink-2);
+}
+
+.welcome__hint {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  color: var(--ink-3);
+}
+
+/* ----------------------------------------------------------------- carrito */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 18px 36px 0;
+  overflow: hidden;
+}
+
+.body__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.body__customer {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
+}
+
+.paid {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border: 1px solid #abefc6;
+  border-radius: 12px;
+  background: var(--ok-bg);
+  animation: slide-up 200ms ease-out;
+}
+
+.paid__check {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.paid strong {
+  display: block;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: #067647;
+}
+
+.paid span {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr auto;
+  align-items: baseline;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+  animation: fade-in 140ms ease-out;
+}
+
+.line__qty {
+  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.line__desc {
+  font-size: clamp(1.15rem, 1.9vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line__amount {
+  font-size: clamp(1.15rem, 1.9vw, 1.6rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ totales */
+
+.totals {
+  display: grid;
+  gap: 4px;
+  padding: 18px 36px 26px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -12px 30px rgba(15, 23, 42, 0.05);
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.row--total {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 2px solid var(--ink);
+  color: var(--ink);
+}
+
+.row--total > span {
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.total {
+  font-size: clamp(2.4rem, 5.2vw, 4.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ref {
+  text-align: right;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.payments {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.row--small {
+  font-size: 0.95rem;
+}
+
+.row--change {
+  margin-top: 4px;
+  font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+  font-weight: 700;
+  color: #067647;
+}
+
+.screen--paid .totals {
+  border-top-color: var(--ok);
+}
+
+/* ------------------------------------------------------------------- arranque */
+
+.boot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 100dvh;
+  color: var(--ink-3);
+}
+
+.boot__mark {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--grad-accent);
+  overflow: hidden;
+  animation: pop 320ms ease-out;
+}
+
+.boot__mark::after {
+  content: '';
+  position: absolute;
+  inset: 12px 10px;
+  background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 6px);
+  opacity: 0.9;
+}
+
+.boot p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 720px) {
+  .screen__head,
+  .body,
+  .totals {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .line {
+    grid-template-columns: 2.6rem 1fr auto;
+    gap: 8px;
+  }
+}

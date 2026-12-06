@@ -1,0 +1,133 @@
+<div class="modal" role="dialog" aria-modal="true" aria-label="Ticket">
+  <div class="box">
+    <header class="head no-print">
+      <strong>{{ ticket()?.kind === 'Return' ? 'Devolución' : 'Ticket' }}</strong>
+      <button type="button" class="x" (click)="closed.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    @if (error()) {
+      <p class="error no-print" role="alert">{{ error() }}</p>
+    }
+
+    @if (ticket(); as data) {
+      <div id="ticket-print" class="ticket">
+        <div class="center strong">{{ data.businessName }}</div>
+        @if (data.businessTaxId) {
+          <div class="center">RIF: {{ data.businessTaxId }}</div>
+        }
+        @if (data.businessAddress) {
+          <div class="center">{{ data.businessAddress }}</div>
+        }
+        @if (data.businessPhone) {
+          <div class="center">Telf: {{ data.businessPhone }}</div>
+        }
+        <div class="center">Caja {{ data.terminalId }}</div>
+        <div class="center">{{ when(data.createdAt) }}</div>
+        @if (data.kind === 'Return') {
+          <div class="center strong">DEVOLUCIÓN</div>
+          @if (data.originalSaleId) {
+            <div class="center">Del ticket {{ shortId(data.originalSaleId) }}</div>
+          }
+          <div class="center">Nota {{ shortId(data.saleId) }}</div>
+        } @else {
+          <div class="center">Ticket {{ shortId(data.saleId) }}</div>
+        }
+
+        @if (data.cashierName) {
+          <div class="center">Cajero: {{ data.cashierName }}</div>
+        }
+
+        <hr />
+
+        @for (line of data.lines; track $index) {
+          <div class="line">
+            <span class="desc">{{ line.description }}</span>
+            <span class="amount">{{ fmt(line.totalMinor, data.currency) }}</span>
+          </div>
+          <div class="detail">
+            {{ quantity(line.quantityMilli) }}{{ line.saleUnit === 'Kilogram' ? ' kg' : '' }} ×
+            {{ fmt(line.unitPriceMinor, data.currency) }}
+            @if (line.discountBasisPoints > 0) {
+              <span class="disc">−{{ line.discountBasisPoints / 100 }}%</span>
+            }
+          </div>
+        }
+
+        <hr />
+
+        <div class="row">
+          <span>Subtotal</span>
+          <span>{{ fmt(data.netMinor, data.currency) }}</span>
+        </div>
+        <div class="row">
+          <span>Impuestos</span>
+          <span>{{ fmt(data.taxMinor, data.currency) }}</span>
+        </div>
+        <div class="row total">
+          <span>TOTAL</span>
+          <span>{{ fmt(data.totalMinor, data.currency) }}</span>
+        </div>
+
+        @if (data.discountMinor > 0) {
+          <div class="row note">
+            <span>Incluye descuento</span>
+            <span>{{ fmt(data.discountMinor, data.currency) }}</span>
+          </div>
+        }
+
+        @if (data.referenceUsdMinor !== null) {
+          <div class="row">
+            <span>Ref. USD</span>
+            <span>{{ fmt(data.referenceUsdMinor, 'USD') }}</span>
+          </div>
+        }
+
+        <hr />
+
+        @for (payment of data.payments; track $index) {
+          <div class="row">
+            <span>{{ payment.methodName }}</span>
+            <span>{{ fmt(payment.amountMinor, data.currency) }}</span>
+          </div>
+          @if (payment.changeMinor > 0) {
+            <div class="row">
+              <span>&nbsp;&nbsp;Vuelto</span>
+              <span>{{ fmt(payment.changeMinor, data.currency) }}</span>
+            </div>
+          }
+        }
+
+        <hr />
+        @if (data.rates?.length) {
+          @for (rate of data.rates; track rate.source + rate.version) {
+            <div class="row">
+              <span>Tasa BCV {{ rate.source === 'BcvUsd' ? 'USD' : 'EUR' }}</span>
+              <span>{{ rate.rate.toFixed(4).replace('.', ',') }}</span>
+            </div>
+          }
+        }
+        @if (data.footer) {
+          <div class="center">{{ data.footer }}</div>
+        }
+      </div>
+
+      <footer class="foot no-print">
+        @if (printed()) {
+          <span class="printed">Enviado a la impresora</span>
+        }
+
+        <button type="button" class="ghost" (click)="closed.emit()">Cerrar</button>
+        <button type="button" class="primary" (click)="print()" [disabled]="printing()">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M7 9V4h10v5" />
+            <rect x="4" y="9" width="16" height="8" rx="2" />
+            <path d="M7 15h10v5H7z" />
+          </svg>
+          {{ printing() ? 'Imprimiendo…' : 'Imprimir' }}
+        </button>
+      </footer>
+    } @else if (!error()) {
+      <p class="muted no-print">Cargando…</p>
+    }
+  </div>
+</div>

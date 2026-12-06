@@ -1,0 +1,640 @@
+﻿<div class="pos">
+  <header class="topbar">
+    <div class="who">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="dot" [class.dot--off]="!status.online()" aria-hidden="true"></span>
+      <span class="name">{{ status.terminalName() }}</span>
+      <span class="id">{{ status.terminalId() }}</span>
+    </div>
+
+    <div class="right">
+      <div class="conn" [class.conn--off]="!status.online()">
+        @if (status.online()) {
+          EN LÍNEA
+        } @else {
+          SIN CONEXIÓN
+        }
+        @if (status.pending() > 0) {
+          <span class="queue-chip">{{ status.pending() }} en cola</span>
+        }
+      </div>
+
+      <div class="clock">{{ clock() }}</div>
+
+      @if (auth.isManager()) {
+        <a class="admin-link" routerLink="/admin">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <rect x="3" y="3" width="7.5" height="7.5" rx="1.6" />
+            <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" />
+            <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" />
+            <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" />
+          </svg>
+          Administración
+        </a>
+      }
+
+      <button class="display-chip" type="button" (click)="openCustomerDisplay()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="12.5" rx="2" />
+          <path d="M8.5 20h7M12 16.5V20" />
+        </svg>
+        Pantalla cliente
+      </button>
+
+      <button
+        class="shift-chip"
+        type="button"
+        [class.shift-chip--off]="!shift.isOpen()"
+        (click)="openShiftPanel()"
+      >
+        <span class="dot" [class.dot--off]="!shift.isOpen()" aria-hidden="true"></span>
+        {{ shift.isOpen() ? 'Turno abierto' : 'Sin turno' }}
+      </button>
+
+      <button class="ghost ghost--sm" type="button" (click)="lock()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+          <path d="M10 8l-4 4 4 4" />
+          <path d="M6 12h9" />
+        </svg>
+        {{ auth.user()?.name }} · Salir
+      </button>
+    </div>
+  </header>
+
+  @if (!status.online()) {
+    <div class="banner banner--warn" role="status">
+      <strong>Vendiendo sin conexión.</strong>
+      Cada venta queda guardada en esta caja y se envía sola al reconectar.
+      @if (offlineHoursLabel() > 0) {
+        <span>Lleva {{ offlineHoursLabel() }} h desconectada.</span>
+      }
+    </div>
+  }
+
+  @if (status.requiresAttention()) {
+    <div class="banner banner--danger" role="alert">
+      Esta caja necesita revisión: se reinició su numeración de sincronización.
+      Las ventas no se envían hasta reaprovisionar la terminal.
+    </div>
+  }
+
+  <main class="board">
+    <section class="catalog" aria-label="Catálogo">
+      @if (!shift.isOpen()) {
+        <div class="closed">
+          <h2>La caja está cerrada</h2>
+          <p>Abre el turno con el fondo inicial para empezar a vender.</p>
+          <button type="button" class="pay-btn" (click)="openShiftPanel()">Abrir turno</button>
+        </div>
+      } @else {
+        <div class="catalog__tools">
+          <input
+            #searchInput
+            class="search"
+            type="search"
+            autocomplete="off"
+            placeholder="Buscar producto, SKU o escanear código…"
+            aria-label="Buscar producto"
+            (input)="onSearchInput($event)"
+            (keydown)="onSearchKey($event)"
+          />
+          <button class="ghost" type="button" (click)="openFree()">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Importe libre
+          </button>
+        </div>
+
+        @if (categories().length > 0) {
+          <div class="chips" role="group" aria-label="Categorías">
+            <button
+              class="chip"
+              type="button"
+              [class.on]="categoryId() === null"
+              (click)="selectCategory(null)"
+            >
+              Todos
+            </button>
+            @for (category of categories(); track category.id) {
+              <button
+                class="chip"
+                type="button"
+                [class.on]="categoryId() === category.id"
+                (click)="selectCategory(category.id)"
+              >
+                {{ category.name }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (items().length === 0) {
+          <div class="empty">
+            @if (loading()) {
+              <p>Buscando…</p>
+            } @else {
+              <p>Sin resultados.</p>
+              <p class="muted">Prueba con otro nombre, el SKU o el código de barras.</p>
+            }
+          </div>
+        } @else {
+          <div class="grid">
+            @for (item of items(); track item.variantId) {
+              <button
+                class="card"
+                type="button"
+                [style.--cat]="categoryColor(item.categoryName)"
+                (click)="addItem(item)"
+                [disabled]="busy()"
+              >
+                <span class="card__name">{{ item.name }}</span>
+                @if (item.variantName) {
+                  <span class="card__variant">{{ item.variantName }}</span>
+                }
+                <span class="card__price">
+                  {{ priceLabel(item.priceMinor, item.currency) }}
+                  @if (item.saleUnit === 'Kilogram') {
+                    <span class="card__unit">/kg</span>
+                  }
+                </span>
+              </button>
+            }
+          </div>
+        }
+      }
+    </section>
+
+    <aside class="cart" aria-label="Carrito">
+      <div class="cart__head">
+        <h2>Carrito</h2>
+        <div class="cart__meta">
+          <span class="count">
+            {{ cart().count }} {{ cart().count === 1 ? 'ítem' : 'ítems' }}
+          </span>
+          <button class="ghost ghost--sm" type="button" (click)="openHeld()" [disabled]="busy()">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7.5V12l3 2" />
+            </svg>
+            En espera
+            @if (held().length > 0) {
+              <span class="held-badge">{{ held().length }}</span>
+            }
+          </button>
+          <button
+            class="icon-btn"
+            [class.icon-btn--active]="cart().discountMinor > 0"
+            type="button"
+            (click)="openCartDiscount()"
+            [disabled]="cart().count === 0 || busy()"
+            aria-label="Descuento"
+            title="Descuento general"
+          >
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M19 5L5 19" />
+              <circle cx="7.5" cy="7.5" r="2.5" />
+              <circle cx="16.5" cy="16.5" r="2.5" />
+            </svg>
+          </button>
+          @if (status.printerEnabled()) {
+            <button
+              class="icon-btn"
+              type="button"
+              (click)="openDrawer()"
+              aria-label="Abrir cajón"
+              title="Abrir el cajón"
+            >
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M3 11l2-6h14l2 6" />
+                <rect x="3" y="11" width="18" height="8" rx="2" />
+                <path d="M10 15h4" />
+              </svg>
+            </button>
+          }
+          <button
+            class="icon-btn"
+            type="button"
+            (click)="openTicket()"
+            [disabled]="!lastSaleId()"
+            aria-label="Ticket"
+            title="Ticket de la última venta"
+          >
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M6 3h12v18l-2.5-1.5L13 21l-2.5-1.5L8 21l-2-1.5z" />
+              <path d="M9 8h6M9 12h6" />
+            </svg>
+          </button>
+          <button
+            class="icon-btn icon-btn--danger"
+            type="button"
+            (click)="clear()"
+            [disabled]="cart().count === 0 || busy()"
+            aria-label="Vaciar"
+            title="Vaciar el carrito"
+          >
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M4 7h16" />
+              <path d="M9 7V5h6v2" />
+              <path d="M6 7l1 13h10l1-13" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      @if (cart().customerName) {
+        <div class="customer">
+          Cliente: <strong>{{ cart().customerName }}</strong>
+        </div>
+      }
+
+      @if (cart().lines.length === 0) {
+        <div class="empty empty--cart">
+          <p>Todavía no hay ítems.</p>
+          <p class="muted">Toca un producto o escanea su código.</p>
+        </div>
+      } @else {
+        <ul class="lines">
+          @for (line of cart().lines; track line.lineId) {
+            <li>
+              <div class="line__main">
+                <span class="desc">{{ line.description }}</span>
+                <span class="unit">
+                  @if (line.salesUnit === 'Kilogram') {
+                    <button
+                      type="button"
+                      class="qty-kg"
+                      (click)="editWeight(line)"
+                      [attr.aria-label]="'Cambiar peso de ' + line.description"
+                    >
+                      {{ qty(line.quantityMilli) }} kg
+                    </button>
+                  } @else {
+                    <span class="stepper">
+                      <button
+                        type="button"
+                        (click)="decrease(line)"
+                        [disabled]="busy() || line.quantityMilli <= 1000"
+                        [attr.aria-label]="'Quitar una unidad de ' + line.description"
+                      >
+                        −
+                      </button>
+                      <b>{{ qty(line.quantityMilli) }}</b>
+                      <button
+                        type="button"
+                        (click)="increase(line)"
+                        [disabled]="busy()"
+                        [attr.aria-label]="'Agregar una unidad de ' + line.description"
+                      >
+                        +
+                      </button>
+                    </span>
+                  }
+                  <span class="unit__calc">
+                    × {{ money(line.unitPriceMinor) }}{{ line.salesUnit === 'Kilogram' ? '/kg' : '' }}
+                  </span>
+                  @if (line.discountBasisPoints > 0) {
+                    <span class="tag-disc">−{{ line.discountBasisPoints / 100 }}%</span>
+                  }
+                </span>
+              </div>
+              <span class="amt">{{ money(line.totalMinor) }}</span>
+              <button
+                class="x"
+                type="button"
+                (click)="remove(line.lineId)"
+                [attr.aria-label]="'Quitar ' + line.description"
+              >
+                ×
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="summary">
+        <div class="row">
+          <span>Subtotal</span>
+          <span>{{ money(cart().netMinor) }}</span>
+        </div>
+        @if (cart().taxMinor > 0) {
+          <div class="row">
+            <span>Impuestos</span>
+            <span>{{ money(cart().taxMinor) }}</span>
+          </div>
+        }
+        <div class="row row--total">
+          <span>Total</span>
+          <output
+            class="total-value"
+            [class.total-value--pulse]="pulse()"
+            (animationend)="pulse.set(false)"
+          >
+            {{ totalPrimary() }}
+          </output>
+        </div>
+
+        @if (cart().discountMinor > 0) {
+          <div class="row row--note">
+            <span>Incluye descuento</span>
+            <span>{{ money(cart().discountMinor) }}</span>
+          </div>
+        }
+
+        @if (totalSecondary(); as secondary) {
+          <div class="ref-line">{{ secondary }}</div>
+        }
+      </div>
+
+      <button
+        class="pay-btn"
+        type="button"
+        (click)="openPayment()"
+        [disabled]="cart().count === 0 || busy() || !shift.isOpen()"
+      >
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <rect x="2.5" y="6" width="19" height="12" rx="2" />
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M6 9.5v5M18 9.5v5" />
+        </svg>
+        Cobrar
+      </button>
+
+      <p class="hints">F2 busca · Enter agrega · Ctrl+Enter cobra</p>
+    </aside>
+  </main>
+
+  @if (error()) {
+    <div class="toast toast--error" role="alert">{{ error() }}</div>
+  } @else if (toast()) {
+    <div class="toast" role="status">{{ toast() }}</div>
+  }
+
+  @if (freeOpen()) {
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Importe libre">
+      <div class="modal__box">
+        <header class="modal__head">
+          <h3>Importe libre</h3>
+          <button class="x" type="button" (click)="closeFree()" aria-label="Cerrar">×</button>
+        </header>
+
+        <div class="entry" [class.entry--empty]="!entry()">
+          <span class="entry__label">Importe</span>
+          <output class="entry__value">
+            {{ entry() ? fmt(entryMinor() ?? 0, cart().currency) : fmt(0, cart().currency) }}
+          </output>
+        </div>
+
+        <div class="pad">
+          @for (key of keys; track key) {
+            <button type="button" class="key" (click)="press(key)">{{ key }}</button>
+          }
+          <button type="button" class="key key--action" (click)="backspace()" aria-label="Borrar">
+            ⌫
+          </button>
+        </div>
+
+        <button type="button" class="add" (click)="addFree()" [disabled]="!canAddFree()">
+          Agregar al carrito
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (heldOpen()) {
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Ventas en espera">
+      <div class="modal__box modal__box--held">
+        <header class="modal__head">
+          <h3>Ventas en espera</h3>
+          <button class="x" type="button" (click)="closeHeld()" aria-label="Cerrar">×</button>
+        </header>
+
+        <div class="hold-form">
+          <input
+            class="hold-name"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="Nombre del cliente (opcional)"
+            aria-label="Nombre del cliente"
+            [value]="holdName()"
+            (input)="onHoldName($event)"
+            (keydown.enter)="holdCurrent()"
+          />
+          <button
+            type="button"
+            class="hold-save"
+            (click)="holdCurrent()"
+            [disabled]="cart().count === 0 || heldBusy()"
+          >
+            Guardar actual
+          </button>
+        </div>
+
+        <p class="hold-hint" [class.hold-hint--off]="cart().count === 0">
+          @if (cart().count === 0) {
+            El carrito está vacío: agrega productos para poder apartar la venta.
+          } @else {
+            Se guardan {{ cart().count }} {{ cart().count === 1 ? 'ítem' : 'ítems' }} por
+            {{ fmt(cart().totalMinor, cart().currency) }} y el mostrador queda libre.
+          }
+        </p>
+
+        @if (heldError()) {
+          <p class="hold-error" role="alert">{{ heldError() }}</p>
+        }
+
+        @if (held().length === 0) {
+          <p class="held__empty">No hay ventas en espera.</p>
+        } @else {
+          <ul class="held__list">
+            @for (item of held(); track item.cartId) {
+              <li class="held__item">
+                <div class="held__main">
+                  <span class="held__name">{{ item.customerName ?? 'Sin nombre' }}</span>
+                  <span class="held__meta">
+                    {{ item.count }} {{ item.count === 1 ? 'ítem' : 'ítems' }} ·
+                    {{ fmt(item.totalMinor, item.currency) }} · {{ heldAgo(item.heldAt) }}
+                  </span>
+                </div>
+
+                <div class="held__actions">
+                  <button
+                    type="button"
+                    class="held__resume"
+                    (click)="resumeHeld(item)"
+                    [disabled]="heldBusy()"
+                  >
+                    Retomar
+                  </button>
+
+                  @if (confirmingHeld() === item.cartId) {
+                    <button
+                      type="button"
+                      class="held__discard"
+                      (click)="discardHeld(item.cartId)"
+                      [disabled]="heldBusy()"
+                    >
+                      Confirmar
+                    </button>
+                    <button type="button" class="held__cancel" (click)="cancelDiscardHeld()">
+                      Cancelar
+                    </button>
+                  } @else {
+                    <button type="button" class="held__cancel" (click)="askDiscardHeld(item.cartId)">
+                      Descartar
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  }
+
+  @if (weightOpen() || weightLine()) {
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Pesar producto">
+      <div class="modal__box">
+        <header class="modal__head">
+          <h3>{{ weightTitle() }}</h3>
+          <button class="x" type="button" (click)="closeWeight()" aria-label="Cerrar">×</button>
+        </header>
+
+        <p class="weight-price">{{ fmt(weightUnitPrice(), cart().currency) }} / kg</p>
+
+        <div class="entry" [class.entry--empty]="!weightEntry()">
+          <span class="entry__label">Peso</span>
+          <output class="entry__value">{{ weightEntry() || '0' }} kg</output>
+        </div>
+
+        @if (weightTotal(); as total) {
+          <p class="weight-total">Total ≈ {{ total }}</p>
+        }
+
+        @if (status.scaleEnabled()) {
+          <button type="button" class="ghost scale-btn" (click)="readScale()" [disabled]="scaleBusy()">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="3" />
+              <path d="M8 9h8M12 9v3" />
+            </svg>
+            {{ scaleBusy() ? 'Leyendo…' : 'Leer báscula' }}
+          </button>
+        }
+
+        <div class="pad">
+          @for (key of keys; track key) {
+            <button type="button" class="key" (click)="pressWeight(key)">{{ key }}</button>
+          }
+          <button
+            type="button"
+            class="key key--action"
+            (click)="backspaceWeight()"
+            aria-label="Borrar"
+          >
+            ⌫
+          </button>
+        </div>
+
+        <button type="button" class="add" (click)="addWeight()" [disabled]="!canAddWeight()">
+          {{ editingWeight() ? 'Guardar peso' : 'Agregar al carrito' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (discountOpen(); as target) {
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Descuento">
+      <div class="modal__box modal__box--narrow">
+        <header class="modal__head">
+          <h3>Descuento</h3>
+          <button class="x" type="button" (click)="closeDiscount()" aria-label="Cerrar">×</button>
+        </header>
+
+        <p class="weight-price">{{ target.label }}</p>
+
+        <label class="field">
+          <span>Aplicar a</span>
+          <select [value]="target.lineId ?? ''" (change)="onDiscountTarget($event)">
+            <option value="">Todo el carrito</option>
+            @for (line of cart().lines; track line.lineId) {
+              <option [value]="line.lineId">{{ line.description }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="discount-field">
+          <span>Porcentaje</span>
+          <span class="discount-input">
+            <input
+              type="text"
+              inputmode="decimal"
+              autofocus
+              [value]="discountEntry()"
+              (input)="onDiscountInput($event)"
+              (keydown.enter)="applyDiscount()"
+              placeholder="0"
+            />
+            <b>%</b>
+          </span>
+        </label>
+
+        <div class="presets">
+          @for (preset of discountPresets; track preset) {
+            <button
+              type="button"
+              class="preset"
+              [class.preset--on]="isPreset(preset)"
+              (click)="setDiscountPreset(preset)"
+            >
+              {{ preset }}%
+            </button>
+          }
+        </div>
+
+        <button type="button" class="add" (click)="applyDiscount()" [disabled]="busy()">
+          Aplicar descuento
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (payOpen()) {
+    <app-payment-sheet
+      [totalMinor]="cart().totalMinor"
+      [currency]="cart().currency"
+      [usdTotalMinor]="usdTotalMinor()"
+      [methods]="methods()"
+      [busy]="payBusy()"
+      (confirmed)="confirmPayment($event)"
+      (cancelled)="closePayment()"
+    />
+  }
+
+  @if (ticketOpen() && lastSaleId(); as saleId) {
+    <app-ticket-modal
+      [saleId]="saleId"
+      [printerEnabled]="status.printerEnabled()"
+      (closed)="ticketOpen.set(false)"
+    />
+  }
+
+  @if (shiftOpen()) {
+    <app-shift-sheet (dismissed)="closeShiftPanel()" />
+  }
+
+  @if (!status.reachable()) {
+    <div class="overlay">
+      <div class="overlay__box">
+        <h2>El agente local no responde</h2>
+        <p>
+          El servicio de esta caja está detenido. No se puede cobrar hasta que vuelva a
+          arrancar.
+        </p>
+        <button type="button" class="pay-btn" (click)="retry()">Reintentar</button>
+      </div>
+    </div>
+  }
+</div>

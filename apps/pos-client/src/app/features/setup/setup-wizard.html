@@ -1,0 +1,227 @@
+<div class="setup">
+  <header class="setup__top">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div>
+      <strong>POS Empresarial</strong>
+      <span>Configuración inicial</span>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="steps" aria-label="Pasos">
+      @for (item of pasos; track item; let i = $index) {
+        <span class="step" [class.step--done]="i + 1 < indice()" [class.step--on]="i + 1 === indice()">
+          {{ i + 1 }}
+        </span>
+        @if (i < pasos.length - 1) {
+          <span class="step-line" [class.step-line--done]="i + 1 < indice()"></span>
+        }
+      }
+    </div>
+
+    @if (paso() === 'negocio') {
+      <h1>Tu negocio</h1>
+      <p class="lead">Estos datos salen en el ticket. Podrás cambiarlos después en Ajustes.</p>
+
+      <div class="fields">
+        <label class="wide">
+          <span>Nombre del negocio</span>
+          <input
+            type="text"
+            placeholder="Bodega La Esquina"
+            autocomplete="organization"
+            [value]="businessName()"
+            (input)="onBusinessName($event)"
+          />
+        </label>
+
+        <label class="wide">
+          <span>RIF</span>
+          <div class="rif">
+            <select class="rif__type" aria-label="Tipo de RIF" (change)="onRifType($event)">
+              @for (type of rifTypes; track type.value) {
+                <option [value]="type.value" [selected]="type.value === rifType()">
+                  {{ type.label }}
+                </option>
+              }
+            </select>
+            <span class="rif__dash" aria-hidden="true">-</span>
+            <input
+              class="rif__code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="9"
+              placeholder="12345678-9"
+              [value]="rifBody()"
+              (input)="onTaxId($event)"
+            />
+          </div>
+          <small class="rif__hint">Los guiones se colocan solos.</small>
+        </label>
+
+        <label>
+          <span>Teléfono</span>
+          <input
+            type="tel"
+            placeholder="0414-0000000"
+            [value]="phone()"
+            (input)="onPhone($event)"
+          />
+        </label>
+
+        <label class="wide">
+          <span>Dirección</span>
+          <textarea
+            rows="2"
+            placeholder="Av. Principal, local 4"
+            [value]="address()"
+            (input)="onAddress($event)"
+          ></textarea>
+        </label>
+
+        <label class="check wide">
+          <input type="checkbox" [checked]="pricesIncludeTax()" (change)="onTaxIncluded($event)" />
+          <span>
+            El precio de góndola ya incluye IVA
+            <small>Lo habitual en Venezuela. Si cotizas sin impuesto, desmárcalo.</small>
+          </span>
+        </label>
+      </div>
+    }
+
+    @if (paso() === 'tasas') {
+      <h1>Tasas del BCV</h1>
+      <p class="lead">
+        El POS lee la tasa oficial del Banco Central por su cuenta y la actualiza cada hora. Puedes
+        dejar estos campos en blanco: al terminar la instalación las trae sola. Si esta caja todavía
+        no tiene internet, escríbelas aquí y se corrigen en la próxima lectura.
+      </p>
+
+      <div class="rates">
+        <label class="rate">
+          <span class="rate__label">Dólar (USD)</span>
+          <div class="rate__input">
+            <span>Bs</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              placeholder="36,5432"
+              [value]="usd()"
+              (input)="onUsd($event)"
+            />
+          </div>
+          @if (previewUsd(); as preview) {
+            <span class="rate__preview">10,00 USD = {{ preview }}</span>
+          } @else {
+            <span class="rate__preview rate__preview--off">Sin tasa cargada</span>
+          }
+        </label>
+
+        <label class="rate">
+          <span class="rate__label">Euro (EUR)</span>
+          <div class="rate__input">
+            <span>Bs</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              placeholder="39,8123"
+              [value]="eur()"
+              (input)="onEur($event)"
+            />
+          </div>
+          @if (previewEur(); as preview) {
+            <span class="rate__preview">10,00 EUR = {{ preview }}</span>
+          } @else {
+            <span class="rate__preview rate__preview--off">Opcional</span>
+          }
+        </label>
+      </div>
+
+      <p class="hint">
+        Las tasas se consultan en el sitio del BCV. Un producto de precio en dólares o euros se
+        cobra en bolívares y se recalcula solo con cada cambio de tasa.
+      </p>
+    }
+
+    @if (paso() === 'administrador') {
+      <h1>Tu usuario administrador</h1>
+      <p class="lead">
+        Con este usuario entras al sistema y creas a los demás. El PIN se guarda cifrado en este
+        equipo; no viaja a ningún servidor.
+      </p>
+
+      <div class="fields">
+        <label class="wide">
+          <span>Nombre</span>
+          <input
+            type="text"
+            placeholder="María González"
+            autocomplete="off"
+            [value]="adminName()"
+            (input)="onAdminName($event)"
+          />
+        </label>
+
+        <label>
+          <span>PIN</span>
+          <input
+            type="password"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="4 a 8 dígitos"
+            [value]="adminPin()"
+            (input)="onAdminPin($event)"
+          />
+        </label>
+
+        <label>
+          <span>Repite el PIN</span>
+          <input
+            type="password"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="4 a 8 dígitos"
+            [value]="adminPin2()"
+            (input)="onAdminPin2($event)"
+          />
+        </label>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <footer class="actions">
+      @if (paso() !== 'negocio') {
+        <button type="button" class="ghost" (click)="back()" [disabled]="busy()">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M19 12H5M11 6l-6 6 6 6" />
+          </svg>
+          Atrás
+        </button>
+      } @else {
+        <span></span>
+      }
+
+      @if (paso() === 'administrador') {
+        <button type="button" class="primary" (click)="finish()" [disabled]="busy()">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+          {{ busy() ? 'Creando…' : 'Crear negocio y entrar' }}
+        </button>
+      } @else {
+        <button type="button" class="primary" (click)="next()">
+          Continuar
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+      }
+    </footer>
+  </section>
+
+  <p class="setup__foot">Los datos quedan en este equipo y se sincronizan cuando haya conexión.</p>
+</div>

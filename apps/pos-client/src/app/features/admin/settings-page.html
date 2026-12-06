@@ -1,0 +1,413 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Ajustes</h1>
+      <p>Lo que casi nunca se toca, separado por tema.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Cargando…</p>
+  } @else {
+    <nav class="tabs" role="tablist" aria-label="Secciones de ajustes">
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.on]="tab() === 'negocio'"
+        [attr.aria-selected]="tab() === 'negocio'"
+        (click)="tab.set('negocio')"
+      >
+        Negocio
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.on]="tab() === 'impuestos'"
+        [attr.aria-selected]="tab() === 'impuestos'"
+        (click)="tab.set('impuestos')"
+      >
+        Impuestos
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.on]="tab() === 'monedas'"
+        [attr.aria-selected]="tab() === 'monedas'"
+        (click)="tab.set('monedas')"
+      >
+        Monedas
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.on]="tab() === 'equipos'"
+        [attr.aria-selected]="tab() === 'equipos'"
+        (click)="showEquipment()"
+      >
+        Equipos
+      </button>
+    </nav>
+
+    <section class="card">
+      @switch (tab()) {
+        @case ('negocio') {
+          <header class="card__head">
+            <h2>Datos del negocio</h2>
+            <p>Se imprimen en el ticket y en la cabecera del punto de venta.</p>
+          </header>
+
+          <div class="fields">
+            <label class="wide">
+              <span>Nombre del negocio</span>
+              <input type="text" [value]="name()" (input)="onName($event)" />
+            </label>
+
+            <label class="wide">
+              <span>RIF</span>
+              <div class="rif">
+                <select class="rif__type" aria-label="Tipo de RIF" (change)="onRifType($event)">
+                  @for (type of rifTypes(); track type.value) {
+                    <option [value]="type.value" [selected]="type.value === rifType()">
+                      {{ type.label }}
+                    </option>
+                  }
+                </select>
+                <span class="rif__dash" aria-hidden="true">-</span>
+                <input
+                  class="rif__code"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="9"
+                  placeholder="12345678-9"
+                  [value]="rifBody()"
+                  (input)="onTaxId($event)"
+                />
+              </div>
+              <small class="rif__hint">Los guiones se colocan solos.</small>
+            </label>
+
+            <label>
+              <span>Teléfono</span>
+              <input
+                type="tel"
+                placeholder="0414-0000000"
+                [value]="phone()"
+                (input)="onPhone($event)"
+              />
+            </label>
+
+            <label class="wide">
+              <span>Dirección</span>
+              <textarea rows="2" [value]="address()" (input)="onAddress($event)"></textarea>
+            </label>
+
+            <label class="wide">
+              <span>Pie del ticket</span>
+              <input
+                type="text"
+                placeholder="Gracias por su compra"
+                [value]="footer()"
+                (input)="onFooter($event)"
+              />
+            </label>
+          </div>
+        }
+
+        @case ('impuestos') {
+          <header class="card__head">
+            <h2>Impuestos y redondeo</h2>
+            <p>
+              Un solo IVA para todo el negocio. Se aplica a los productos nuevos y recalcula los que
+              lo usan; las ventas ya cerradas conservan el suyo.
+            </p>
+          </header>
+
+          <div class="fields">
+            <label>
+              <span>IVA (%)</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                placeholder="16"
+                [value]="taxPercent()"
+                (input)="onTaxPercent($event)"
+              />
+              <small class="field-help">Escribe 16 para 16 %.</small>
+            </label>
+
+            <label>
+              <span>Redondeo del precio en Bs</span>
+              <select (change)="onRounding($event)">
+                <option value="1" [selected]="rounding() === 1">0,01 Bs (céntimo)</option>
+                <option value="10" [selected]="rounding() === 10">0,10 Bs (décimo)</option>
+                <option value="100" [selected]="rounding() === 100">1,00 Bs (bolívar)</option>
+              </select>
+            </label>
+
+            <label class="check">
+              <input type="checkbox" [checked]="taxIncluded()" (change)="onTaxIncluded($event)" />
+              <span>
+                El precio de góndola incluye IVA
+                <small>Si lo desmarcas, el impuesto se suma al cobrar.</small>
+              </span>
+            </label>
+          </div>
+        }
+
+        @case ('monedas') {
+          <header class="card__head">
+            <h2>Monedas y tasas</h2>
+            <p>
+              El cobro es en bolívares. Elige cómo se muestran los importes y con qué tasa; el ticket
+              siempre lleva el total en Bs y su referencia en dólares.
+            </p>
+          </header>
+
+          <div class="fields">
+            <label>
+              <span>Moneda en el carrito</span>
+              <select (change)="onCartCurrency($event)">
+                <option value="Ves" [selected]="cartCurrency() === 'Ves'">Solo bolívares</option>
+                <option value="Both" [selected]="cartCurrency() === 'Both'">
+                  Bolívares + dólares
+                </option>
+                <option value="Usd" [selected]="cartCurrency() === 'Usd'">
+                  Dólares + bolívares
+                </option>
+              </select>
+              <small class="field-help">Lo que ve el cajero mientras cobra.</small>
+            </label>
+
+            <label>
+              <span>Moneda en la pantalla del cliente</span>
+              <select (change)="onDisplayCurrency($event)">
+                <option value="Ves" [selected]="displayCurrency() === 'Ves'">Solo bolívares</option>
+                <option value="Both" [selected]="displayCurrency() === 'Both'">
+                  Bolívares + dólares
+                </option>
+                <option value="Usd" [selected]="displayCurrency() === 'Usd'">
+                  Dólares + bolívares
+                </option>
+              </select>
+              <small class="field-help">El segundo monitor.</small>
+            </label>
+          </div>
+
+          <div
+            class="sync"
+            [class.sync--off]="!(rateSync()?.enabled ?? false)"
+            [class.sync--error]="!!rateSync()?.lastError"
+          >
+            <span class="sync__dot" aria-hidden="true"></span>
+
+            <div class="sync__body">
+              <strong>{{ syncStatusLabel() }}</strong>
+              <span>{{ lastSyncLabel() }}</span>
+              @if (rateSync()?.lastError; as failure) {
+                <span class="sync__error">Último intento falló: {{ failure }}</span>
+              }
+            </div>
+
+            <button type="button" class="ghost" (click)="syncNow()" [disabled]="syncing()">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+                <path d="M20 5v6h-6" />
+              </svg>
+              {{ syncing() ? 'Consultando…' : 'Actualizar ahora' }}
+            </button>
+          </div>
+
+          <div class="rates">
+            @for (card of cards(); track card.source) {
+              <article class="rate">
+                <header class="rate__head">
+                  <div>
+                    <span class="rate__label">{{ card.label }}</span>
+                    @if (card.current; as current) {
+                      <span class="rate__version">versión {{ current.version }}</span>
+                    }
+                  </div>
+                  <span class="rate__badge">{{ card.symbol }}</span>
+                </header>
+
+                <div class="rate__value">
+                  @if (card.current; as current) {
+                    <span class="rate__number">Bs {{ fmtRate(current.rate) }}</span>
+                    <span class="rate__date">{{ rateDate(current) }}</span>
+                  } @else {
+                    <span class="rate__number rate__number--off">Sin tasa</span>
+                    <span class="rate__date">Carga la tasa para cobrar en esta divisa.</span>
+                  }
+                </div>
+
+                @if (card.source === 'BcvUsd' ? previewUsd() : previewEur(); as preview) {
+                  <p class="rate__preview">10,00 {{ card.symbol }} = {{ preview }}</p>
+                }
+
+                <div class="rate__form">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="Nueva tasa, ej. 36,5432"
+                    [value]="card.source === 'BcvUsd' ? usdInput() : eurInput()"
+                    (input)="card.source === 'BcvUsd' ? onUsdInput($event) : onEurInput($event)"
+                  />
+                  <button
+                    type="button"
+                    class="primary"
+                    (click)="saveRate(card.source)"
+                    [disabled]="savingRate() !== null"
+                  >
+                    {{ savingRate() === card.source ? 'Guardando…' : 'Actualizar' }}
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+
+          <p class="hint">
+            Las tasas se guardan con su propio botón <strong>Actualizar</strong>; el resto de esta
+            pantalla, con <strong>Guardar datos</strong>. Cada cambio queda versionado: una venta de
+            ayer conserva la tasa con la que se cobró. Si escribes una tasa a mano, la próxima
+            lectura del BCV la reemplaza.
+          </p>
+        }
+        @case ('equipos') {
+          <header class="card__head">
+            <h2>Impresora y báscula</h2>
+            <p>
+              Se configuran al instalar la caja. Sin equipos el punto de venta sigue vendiendo: el
+              ticket se imprime con el diálogo del sistema y el peso se teclea.
+            </p>
+          </header>
+
+          <div class="equipment">
+            <article class="equip">
+              <div class="equip__head">
+                <h3>Impresora térmica</h3>
+                <span class="badge" [class.badge--on]="printer()?.enabled">
+                  {{ printerLabel() }}
+                </span>
+              </div>
+
+              <dl class="equip__data">
+                <dt>Destino</dt>
+                <dd>{{ printer()?.target ?? '—' }}</dd>
+                <dt>Última impresión</dt>
+                <dd>{{ lastSentLabel() }}</dd>
+              </dl>
+
+              @if (printer()?.lastError; as lastError) {
+                <p class="equip__error">Último error: {{ lastError }}</p>
+              }
+
+              <div class="equip__actions">
+                <button
+                  type="button"
+                  class="primary"
+                  (click)="testPrint()"
+                  [disabled]="testingPrint() || !printer()?.enabled"
+                >
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path d="M7 9V4h10v5" />
+                    <rect x="4" y="9" width="16" height="8" rx="2" />
+                    <path d="M7 15h10v5H7z" />
+                  </svg>
+                  {{ testingPrint() ? 'Enviando…' : 'Imprimir prueba' }}
+                </button>
+              </div>
+            </article>
+
+            <article class="equip">
+              <div class="equip__head">
+                <h3>Báscula</h3>
+                <span class="badge" [class.badge--on]="scale()?.enabled">
+                  {{ scaleLabel() }}
+                </span>
+              </div>
+
+              <dl class="equip__data">
+                <dt>Equipo</dt>
+                <dd>{{ scale()?.target ?? '—' }}</dd>
+              </dl>
+
+              @if (scale()?.kind === 'Simulated') {
+                <div class="equip__row">
+                  <label class="grams">
+                    <span>Peso simulado (gramos)</span>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      [value]="scaleGrams()"
+                      (input)="onScaleGrams($event)"
+                    />
+                  </label>
+                  <button type="button" class="ghost" (click)="simulateScale()" [disabled]="simulating()">
+                    Fijar peso
+                  </button>
+                </div>
+              }
+
+              <div class="equip__actions">
+                <button
+                  type="button"
+                  class="primary"
+                  (click)="readScale()"
+                  [disabled]="readingScale() || !scale()?.enabled"
+                >
+                  {{ readingScale() ? 'Leyendo…' : 'Leer peso' }}
+                </button>
+
+                @if (scaleRead() !== null) {
+                  <output class="read">{{ scaleRead() }} g</output>
+                }
+              </div>
+            </article>
+          </div>
+
+          @if (equipmentNotice(); as notice) {
+            <p class="notice">{{ notice }}</p>
+          }
+
+          <p class="hint">
+            Para probar sin los equipos: la impresora puede escribir a un archivo y la báscula
+            funciona en modo simulado. El ticket de prueba se genera en el formato real (ESC/POS),
+            así que al conectar la impresora solo cambia el destino.
+          </p>
+        }
+      }
+
+      <footer class="card__foot">
+        @if (tab() === 'equipos') {
+          <button type="button" class="ghost" (click)="loadEquipment()">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.3-5.6" />
+              <path d="M20 4v4h-4" />
+            </svg>
+            Actualizar estado
+          </button>
+        } @else {
+          <button type="button" class="primary" (click)="saveBusiness()" [disabled]="savingBusiness()">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            {{ savingBusiness() ? 'Guardando…' : 'Guardar datos' }}
+          </button>
+        }
+      </footer>
+    </section>
+  }
+</div>

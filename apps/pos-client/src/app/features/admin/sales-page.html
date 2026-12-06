@@ -1,0 +1,329 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Ventas</h1>
+      <p>Historial de esta caja: reimprimir un ticket o registrar una devolución.</p>
+    </div>
+
+    <div class="filters">
+      <input class="date" type="date" [value]="date()" (change)="onDate($event)" />
+      <button type="button" class="ghost" (click)="reload()">Actualizar</button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="kpis">
+    <article>
+      <span class="kpi__label">Ventas</span>
+      <strong>{{ fmt(totals().sales, currency()) }}</strong>
+    </article>
+    <article>
+      <span class="kpi__label">Devoluciones</span>
+      <strong class="warn">
+        @if (totals().returns > 0) {
+          −{{ fmt(totals().returns, currency()) }}
+        } @else {
+          {{ fmt(0, currency()) }}
+        }
+      </strong>
+    </article>
+    <article>
+      <span class="kpi__label">Neto del día</span>
+      <strong>{{ fmt(totals().net, currency()) }}</strong>
+    </article>
+  </div>
+
+  <div class="split">
+    <section class="card list" aria-label="Lista de ventas">
+      @if (loading()) {
+        <p class="muted">Cargando…</p>
+      } @else if (rows().length === 0) {
+        <p class="muted">No hay ventas en esa fecha.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Número</th>
+              <th>Hora</th>
+              <th>Cajero</th>
+              <th>Tipo</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.saleId) {
+              <tr
+                tabindex="0"
+                [class.on]="selected()?.sale.saleId === row.saleId"
+                (click)="open(row)"
+                (keydown.enter)="open(row)"
+              >
+                <td class="mono">{{ row.number }}</td>
+                <td>{{ when(row.createdAt) }}</td>
+                <td>{{ row.cashierName ?? '—' }}</td>
+                <td>
+                  <span class="tag" [class.tag--return]="row.kind === 'Return'">
+                    {{ kindLabel(row.kind) }}
+                  </span>
+                  @if (row.returnedTotalMinor > 0) {
+                    <span class="sub">devuelto {{ fmt(row.returnedTotalMinor, row.currency) }}</span>
+                  }
+                </td>
+                <td class="num strong">{{ fmt(row.totalMinor, row.currency) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <aside class="card detail" aria-label="Detalle de la venta">
+      @if (loadingDetail()) {
+        <p class="muted">Abriendo…</p>
+      } @else if (selected(); as data) {
+        <header class="detail__head">
+          <div>
+            <span class="detail__label">
+              {{ data.sale.kind === 'Return' ? 'Nota de devolución' : 'Ticket' }}
+            </span>
+            <strong class="mono">{{ data.sale.number }}</strong>
+          </div>
+          <span class="tag" [class.tag--return]="data.sale.kind === 'Return'">
+            {{ kindLabel(data.sale.kind) }}
+          </span>
+        </header>
+
+        <dl class="meta">
+          <div>
+            <dt>Fecha</dt>
+            <dd>{{ when(data.sale.createdAt) }}</dd>
+          </div>
+          <div>
+            <dt>Cajero</dt>
+            <dd>{{ data.sale.cashierName ?? '—' }}</dd>
+          </div>
+          @if (data.sale.originalSaleId) {
+            <div>
+              <dt>Venta original</dt>
+              <dd class="mono">{{ data.sale.originalSaleId.slice(0, 8).toUpperCase() }}</dd>
+            </div>
+          }
+          @if (data.sale.returnedTotalMinor > 0) {
+            <div>
+              <dt>Devuelto</dt>
+              <dd class="warn">{{ fmt(data.sale.returnedTotalMinor, data.sale.currency) }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (data.lines.length === 0) {
+          <p class="muted">Esta venta no tiene líneas detalladas.</p>
+        } @else {
+          <table class="lines">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th class="num">Cant.</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of data.lines; track line.saleLineId) {
+                <tr>
+                  <td>
+                    {{ line.description }}
+                    @if (line.discountBasisPoints > 0) {
+                      <span class="sub">−{{ line.discountBasisPoints / 100 }}%</span>
+                    }
+                    @if (line.returnedQuantityMilli > 0) {
+                      <div class="sub">devuelto {{ qty(line.returnedQuantityMilli) }}</div>
+                    }
+                  </td>
+                  <td class="num">{{ qty(line.quantityMilli) }}</td>
+                  <td class="num">{{ fmt(line.totalMinor, data.sale.currency) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+
+        <div class="totals">
+          <div>
+            <span>Subtotal</span>
+            <span>{{ fmt(data.lines.reduce(sumNet, 0), data.sale.currency) }}</span>
+          </div>
+          <div>
+            <span>Impuestos</span>
+            <span>{{ fmt(data.lines.reduce(sumTax, 0), data.sale.currency) }}</span>
+          </div>
+          @if (data.lines.reduce(sumDiscount, 0) > 0) {
+            <div class="note">
+              <span>Incluye descuento</span>
+              <span>{{ fmt(data.lines.reduce(sumDiscount, 0), data.sale.currency) }}</span>
+            </div>
+          }
+          <div class="grand">
+            <span>Total</span>
+            <span>{{ fmt(data.sale.totalMinor, data.sale.currency) }}</span>
+          </div>
+        </div>
+
+        @if (data.payments.length > 0) {
+          <div class="payments">
+            @for (payment of data.payments; track $index) {
+              <div>
+                <span>{{ payment.methodName }}</span>
+                <span>{{ fmt(payment.amountMinor, data.sale.currency) }}</span>
+              </div>
+            }
+          </div>
+        }
+
+        @if (data.returnReason) {
+          <p class="reason">Motivo: {{ data.returnReason }}</p>
+        }
+
+        <div class="detail__actions">
+          <button type="button" class="ghost" (click)="openTicket(data.sale.saleId)">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M6 3h12v18l-2.5-1.5L13 21l-2.5-1.5L8 21l-2-1.5z" />
+              <path d="M9 8h6M9 12h6" />
+            </svg>
+            Ver ticket
+          </button>
+
+          @if (canReturn(data)) {
+            <button type="button" class="primary danger" (click)="openReturn()">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M9 14L4 9l5-5" />
+                <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+              </svg>
+              Devolver
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="empty">
+          <p>Elige una venta de la lista.</p>
+          <p class="muted">Verás sus líneas, sus pagos y podrás devolverla.</p>
+        </div>
+      }
+    </aside>
+  </div>
+</div>
+
+@if (ticketSaleId(); as saleId) {
+  <app-ticket-modal
+    [saleId]="saleId"
+    [printerEnabled]="status.printerEnabled()"
+    (closed)="ticketSaleId.set(null)"
+  />
+}
+
+@if (returnOpen() && selected(); as data) {
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Devolución">
+    <div class="modal__box">
+      <header class="modal__head">
+        <div>
+          <span class="detail__label">Devolución</span>
+          <h3 class="mono">{{ data.sale.number }}</h3>
+        </div>
+        <button type="button" class="x" (click)="closeReturn()" aria-label="Cerrar">×</button>
+      </header>
+
+      <p class="hint">
+        Marca lo que vuelve y ajusta la cantidad. Solo se puede devolver lo que queda de cada
+        línea; el importe lo calcula el agente con el precio original.
+      </p>
+
+      <table class="return-lines">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Producto</th>
+            <th class="num">Devolver</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of data.lines; track line.saleLineId) {
+            <tr [class.off]="remaining(line) === 0">
+              <td>
+                <input
+                  type="checkbox"
+                  [checked]="isReturnChecked(line)"
+                  [disabled]="remaining(line) === 0"
+                  (change)="toggleReturnLine(line)"
+                  [attr.aria-label]="'Devolver ' + line.description"
+                />
+              </td>
+              <td>
+                <span class="name">{{ line.description }}</span>
+                <span class="sub">
+                  Vendidos {{ qty(line.quantityMilli) }}
+                  @if (line.returnedQuantityMilli > 0) {
+                    · ya devueltos {{ qty(line.returnedQuantityMilli) }}
+                  }
+                </span>
+              </td>
+              <td class="num">
+                <input
+                  class="qty"
+                  type="text"
+                  inputmode="decimal"
+                  [value]="returnQuantities()[line.saleLineId] ?? ''"
+                  [disabled]="!isReturnChecked(line)"
+                  (input)="onReturnQuantity(line, $event)"
+                  [attr.aria-label]="'Cantidad a devolver de ' + line.description"
+                />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="return-total">
+        <span>Se devuelve (aprox.)</span>
+        <strong>{{ fmt(returnPreview(), data.sale.currency) }}</strong>
+      </div>
+
+      <label class="field">
+        <span>Motivo (opcional)</span>
+        <input
+          type="text"
+          maxlength="200"
+          [value]="reason()"
+          (input)="onReason($event)"
+          placeholder="Producto dañado, cambio de talla…"
+        />
+      </label>
+
+      <label class="field">
+        <span>Se devuelve por</span>
+        <select [value]="methodId() ?? ''" (change)="onMethod($event)">
+          @for (method of methods(); track method.id) {
+            <option [value]="method.id">{{ method.name }}</option>
+          }
+        </select>
+      </label>
+
+      @if (returnError()) {
+        <p class="error" role="alert">{{ returnError() }}</p>
+      }
+
+      <footer class="modal__foot">
+        <button type="button" class="ghost" (click)="closeReturn()">Cancelar</button>
+        <button
+          type="button"
+          class="primary danger"
+          (click)="submitReturn()"
+          [disabled]="returning() || returnPreview() <= 0"
+        >
+          {{ returning() ? 'Registrando…' : 'Registrar devolución' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

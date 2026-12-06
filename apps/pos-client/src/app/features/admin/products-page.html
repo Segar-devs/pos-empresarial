@@ -1,0 +1,266 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Productos</h1>
+      <p>{{ rows().length }} presentaciones en el catálogo</p>
+    </div>
+
+    <div class="tools">
+      <input
+        class="search"
+        type="search"
+        placeholder="Buscar por nombre, SKU o código…"
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+      <button type="button" class="ghost" (click)="openImport()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M12 4v10M8 10l4 4 4-4" />
+          <path d="M5 19h14" />
+        </svg>
+        Importar CSV
+      </button>
+      <button type="button" class="primary" (click)="openNew()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Nuevo producto
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading() && rows().length === 0) {
+    <p class="muted">Cargando…</p>
+  } @else if (filtered().length === 0) {
+    <p class="muted">No hay productos que coincidan.</p>
+  } @else {
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          @if (hasSku()) {
+            <th>SKU</th>
+          }
+          <th>Código</th>
+          <th class="col-price">Precio</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of filtered(); track row.variantId) {
+          <tr [class.off]="!row.isActive">
+            <td>
+              <span class="name">{{ row.name }}</span>
+              @if (row.variantName) {
+                <span class="variant">{{ row.variantName }}</span>
+              }
+            </td>
+            @if (hasSku()) {
+              <td class="mono">{{ row.sku ?? '—' }}</td>
+            }
+            <td class="mono">{{ row.barcode ?? '—' }}</td>
+            <td class="col-price">
+              <span class="price">{{ fmt(row.priceMinor, row.currency) }}</span>
+              @if (priceSource(row); as source) {
+                <span class="price-src">{{ source }}</span>
+              }
+            </td>
+            <td>
+              <span class="badge" [class.badge--off]="!row.isActive">{{ activeLabel(row) }}</span>
+            </td>
+            <td class="actions">
+              <div class="actions__row">
+                <button type="button" class="link" (click)="openEdit(row)">Editar</button>
+
+                @if (confirming() === row.productId) {
+                  <button type="button" class="link link--danger" (click)="confirmDelete(row.productId)">
+                    Confirmar baja
+                  </button>
+                  <button type="button" class="link" (click)="cancelDelete()">Cancelar</button>
+                } @else {
+                  <button type="button" class="link link--danger" (click)="askDelete(row.productId)">
+                    Baja
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (formOpen()) {
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal__box modal__box--wide">
+        <header class="modal__head">
+          <h2>{{ editingId() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+          <button type="button" class="x" (click)="closeForm()" aria-label="Cerrar">×</button>
+        </header>
+
+        <div class="fields">
+          <label class="wide">
+            <span>Nombre</span>
+            <input type="text" [value]="fName()" (input)="updateField('name', $event)" />
+          </label>
+        </div>
+
+        <div class="variants">
+          <div class="variants__head">
+            <span>Presentaciones</span>
+            <button type="button" class="link" (click)="addVariant()">+ Otra presentación</button>
+          </div>
+
+          <p class="hint hint--tight">
+            Una sola presentación alcanza si el producto no tiene tallas ni pesos. Pulsa
+            <strong>+ Otra presentación</strong> solo si el mismo producto se vende en otra forma
+            (otra talla, otro peso, otro tamaño). Elige <strong>Bs fijo</strong> si el precio no
+            cambia, o <strong>USD</strong>/<strong>EUR</strong> si quieres que se recalcule con la
+            tasa del BCV. Si se vende por peso, pon <strong>kg</strong> y escribe el precio por kilo.
+          </p>
+
+          <div class="variant-head" aria-hidden="true">
+            <span>Variante</span>
+            <span>SKU</span>
+            <span>Código</span>
+            <span>Moneda</span>
+            <span>Unidad</span>
+            <span>Precio</span>
+            <span></span>
+          </div>
+
+          @for (variant of fVariants(); track $index) {
+            <div class="variant-row">
+              <input
+                type="text"
+                aria-label="Variante"
+                placeholder="Variante (opcional)"
+                [value]="variant.name"
+                (input)="updateVariant($index, 'name', $event)"
+              />
+              <input
+                type="text"
+                aria-label="SKU"
+                placeholder="SKU (opcional)"
+                [value]="variant.sku"
+                (input)="updateVariant($index, 'sku', $event)"
+              />
+              <input
+                type="text"
+                aria-label="Código de barras"
+                placeholder="Código de barras"
+                [value]="variant.barcode"
+                (input)="updateVariant($index, 'barcode', $event)"
+              />
+              <select
+                class="mode"
+                aria-label="Modo de precio"
+                (change)="updateVariantMode($index, $event)"
+              >
+                <option value="FixedVes" [selected]="variant.mode === 'FixedVes'">Bs fijo</option>
+                <option value="FromUsd" [selected]="variant.mode === 'FromUsd'">USD</option>
+                <option value="FromEur" [selected]="variant.mode === 'FromEur'">EUR</option>
+              </select>
+              <select
+                class="unit"
+                aria-label="Unidad de venta"
+                (change)="updateVariantUnit($index, $event)"
+              >
+                <option value="Unit" [selected]="variant.saleUnit === 'Unit'">ud</option>
+                <option value="Kilogram" [selected]="variant.saleUnit === 'Kilogram'">kg</option>
+              </select>
+              <span class="price-field">
+                <span class="price-field__tag">
+                  {{ variant.mode === 'FixedVes' ? 'Bs' : variant.mode === 'FromUsd' ? 'USD' : 'EUR' }}
+                </span>
+                <input
+                  class="price"
+                  type="text"
+                  inputmode="decimal"
+                  aria-label="Precio"
+                  [placeholder]="pricePlaceholder(variant.mode, variant.saleUnit)"
+                  [value]="variant.mode === 'FixedVes' ? variant.price : variant.reference"
+                  (input)="
+                    updateVariant(
+                      $index,
+                      variant.mode === 'FixedVes' ? 'price' : 'reference',
+                      $event
+                    )
+                  "
+                />
+              </span>
+              <button type="button" class="x x--sm" (click)="removeVariant($index)" aria-label="Quitar">
+                ×
+              </button>
+
+              @if (variantPreview(variant); as preview) {
+                <span class="preview">{{ preview }} en góndola, a la tasa de hoy</span>
+              }
+            </div>
+          }
+        </div>
+
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+
+        <footer class="modal__foot">
+          <button type="button" class="ghost" (click)="closeForm()">Cancelar</button>
+          <button type="button" class="primary" (click)="save()" [disabled]="saving()">
+            {{ editingId() ? 'Guardar cambios' : 'Crear producto' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  @if (importOpen()) {
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal__box">
+        <header class="modal__head">
+          <h2>Importar CSV</h2>
+          <button type="button" class="x" (click)="closeImport()" aria-label="Cerrar">×</button>
+        </header>
+
+        <p class="hint">
+          Encabezado: <code>sku,barcode,nombre,variante,categoria,impuesto,precio,moneda</code>.
+          El SKU es opcional; si viene, actualiza el producto existente. Sin SKU, la fila crea uno
+          nuevo. El precio puede ir con coma decimal.
+        </p>
+
+        <textarea
+          class="csv"
+          rows="10"
+          spellcheck="false"
+          placeholder="sku,barcode,nombre,variante,categoria,impuesto,precio&#10;AGU-600,7591234500019,Agua mineral 600 ml,,Bebidas,IVA 16 %,12.00"
+          [value]="csv()"
+          (input)="onCsv($event)"
+        ></textarea>
+
+        @if (importResult(); as result) {
+          <div class="result">
+            <p>
+              Creados {{ result.created }} · Actualizados {{ result.updated }} · Omitidos
+              {{ result.skipped }}
+            </p>
+            @for (error of result.errors; track $index) {
+              <p class="error">{{ error }}</p>
+            }
+          </div>
+        }
+
+        <footer class="modal__foot">
+          <button type="button" class="ghost" (click)="closeImport()">Cerrar</button>
+          <button type="button" class="primary" (click)="runImport()" [disabled]="!csv().trim()">
+            Importar
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

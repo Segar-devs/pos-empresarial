@@ -735,3 +735,9 @@ Cursor demasiado antiguo → **410**, la terminal debe pedir una instantánea co
   nunca en el repositorio.
 - La contraseña del superusuario local es débil; conviene cambiarla antes de cualquier
   despliegue fuera de este equipo.
+
+---
+
+## 📄 Licencia
+
+MIT © 2026 Segar Devs. Consulta [LICENSE](LICENSE).
